@@ -1,3 +1,7 @@
 .venv
 venv
 video/
+web_projects/
+audio/
+__pycache__/
+*.pyc

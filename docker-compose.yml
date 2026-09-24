@@ -1,0 +1,17 @@
+services:
+  jp-video-sub:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # - JP_VIDEO_SUB_MODEL_SIZE=small
+      # - JP_VIDEO_SUB_DEVICE=cpu
+      # - JP_VIDEO_SUB_COMPUTE_TYPE=int8
+      - JP_VIDEO_SUB_DATA_DIR=/data/web_projects
+      - HF_HOME=/data/hf-cache
+    volumes:
+      - jp-video-sub-data:/data
+
+volumes:
+  jp-video-sub-data:
