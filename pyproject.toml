@@ -1,0 +1,21 @@
+[project]
+name = "jp-video-sub"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "kk-miyagi",email = "kk1.miyagi@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "ffmpeg-python",
+    "faster-whisper",
+]
+
+[tool.poetry]
+packages = [{include = "jp_video_sub", from = "src"}]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
