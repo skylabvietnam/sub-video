@@ -60,6 +60,11 @@
     border-color: var(--accent);
     background: rgba(79,140,255,0.06);
   }
+  .dropzone.uploading {
+    cursor: default;
+    pointer-events: none;
+    border-color: var(--accent);
+  }
   .dropzone p { margin: 6px 0; color: var(--muted); font-size: 13px; }
   .dropzone strong { color: var(--text); font-size: 14px; }
   input[type=file] { display: none; }
@@ -292,8 +297,15 @@ async function renderProjectView(projectId) {
     <p class="subtitle">Upload video tiếng Nhật để tách phụ đề (.srt) và tổng hợp lời thoại (.txt). Video và kết quả sẽ tự động bị xóa sau 24 giờ.</p>
 
     <div class="dropzone" id="dropzone">
-      <p><strong>Kéo thả video vào đây</strong> hoặc bấm để chọn file</p>
-      <p>Hỗ trợ: .mp4, .mkv, .avi, .mov, .webm</p>
+      <div id="dropzoneDefault">
+        <p><strong>Kéo thả video vào đây</strong> hoặc bấm để chọn file</p>
+        <p>Hỗ trợ: .mp4, .mkv, .avi, .mov, .webm</p>
+      </div>
+      <div id="dropzoneUploading" style="display:none;">
+        <p><strong id="uploadFileName"></strong></p>
+        <div class="bar-track"><div class="bar-fill" id="uploadBar" style="width:0%"></div></div>
+        <p id="uploadPercentText">Đang upload... 0%</p>
+      </div>
       <input type="file" id="fileInput" accept=".mp4,.mkv,.avi,.mov,.webm,video/*">
     </div>
 
@@ -329,14 +341,51 @@ async function renderProjectView(projectId) {
   await refreshJobList(projectId);
 }
 
+function uploadWithProgress(url, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append('file', file);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error(xhr.responseText || xhr.statusText));
+    };
+    xhr.onerror = () => reject(new Error('Lỗi kết nối'));
+    xhr.send(form);
+  });
+}
+
 async function uploadVideo(projectId, file) {
-  const form = new FormData();
-  form.append('file', file);
+  const dropzone = document.getElementById('dropzone');
+  const defaultEl = document.getElementById('dropzoneDefault');
+  const uploadingEl = document.getElementById('dropzoneUploading');
+  const bar = document.getElementById('uploadBar');
+  const percentText = document.getElementById('uploadPercentText');
+
+  dropzone.classList.add('uploading');
+  defaultEl.style.display = 'none';
+  uploadingEl.style.display = 'block';
+  document.getElementById('uploadFileName').textContent = file.name;
+  bar.style.width = '0%';
+  percentText.textContent = 'Đang upload... 0%';
+
   try {
-    await fetch(`/api/projects/${projectId}/videos`, { method: 'POST', body: form });
+    await uploadWithProgress(`/api/projects/${projectId}/videos`, file, (percent) => {
+      bar.style.width = percent + '%';
+      percentText.textContent = `Đang upload... ${percent}%`;
+    });
     await refreshJobList(projectId);
   } catch (err) {
-    alert('Lỗi upload: ' + err);
+    alert('Lỗi upload: ' + err.message);
+  } finally {
+    dropzone.classList.remove('uploading');
+    defaultEl.style.display = 'block';
+    uploadingEl.style.display = 'none';
   }
 }
 

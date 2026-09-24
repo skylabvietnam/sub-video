@@ -3,8 +3,6 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      # Chỉ bind vào localhost — public traffic đi qua nginx (port 2999) ở ngoài,
-      # tránh lộ trực tiếp port 8000 ra internet.
       - "127.0.0.1:8000:8000"
     environment:
       # - JP_VIDEO_SUB_MODEL_SIZE=small
